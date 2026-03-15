@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="EV Charge" />
+  <meta name="theme-color" content="#0a0f1e" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="manifest" href="manifest.json" />
+  <title>EV Charge</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #080d1a;
+      --surface: #0f1628;
+      --card: #141c35;
+      --card2: #1a2240;
+      --accent: #00e5ff;
+      --accent2: #7c3aed;
+      --green: #22d3a0;
+      --yellow: #fbbf24;
+      --red: #f87171;
+      --text: #e8eeff;
+      --muted: #6b7db3;
+      --border: #1e2d52;
+      --font-display: Arial, Helvetica, sans-serif;
+      --font-mono: 'DM Mono', monospace;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-display);
+      overflow-x: hidden;
+    }
+
+    body {
+      padding-top: var(--safe-top);
+      padding-bottom: calc(var(--safe-bottom) + 70px);
+    }
+
+    /* NAV */
+    .nav-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0; right: 0;
+      background: rgba(8,13,26,0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      padding-bottom: var(--safe-bottom);
+      z-index: 100;
+    }
+
+    .nav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 0 8px;
+      gap: 4px;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      transition: color 0.2s;
+    }
+
+    .nav-item svg { width: 22px; height: 22px; transition: transform 0.2s; }
+    .nav-item.active { color: var(--accent); }
+    .nav-item.active svg { transform: scale(1.1); }
+
+    /* PAGES */
+    .page { display: none; padding: 0 0 20px; min-height: calc(100vh - 70px); }
+    .page.active { display: block; }
+
+    /* HEADER */
+    .page-header {
+      padding: 20px 20px 0;
+      margin-bottom: 20px;
+    }
+
+    .page-title {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.1;
+    }
+
+    .page-title span { color: var(--accent); }
+    .page-subtitle { font-size: 13px; color: var(--muted); margin-top: 4px; font-family: var(--font-mono); }
+
+    /* CARDS */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin: 0 16px 14px;
+    }
+
+    .card-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    /* INPUTS */
+    .field-group { margin-bottom: 12px; }
+    .field-label { font-size: 12px; color: var(--muted); font-family: var(--font-mono); margin-bottom: 5px; display: block; }
+
+    .field-row {
+      display: flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .field-prefix, .field-suffix {
+      padding: 0 12px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--accent);
+      background: rgba(0,229,255,0.06);
+      height: 44px;
+      display: flex;
+      align-items: center;
+      border-right: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .field-suffix { border-right: none; border-left: 1px solid var(--border); }
+
+    input[type="number"], input[type="date"] {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 15px;
+      padding: 0 12px;
+      height: 44px;
+      outline: none;
+      -webkit-appearance: none;
+      width: 100%;
+    }
+
+    input[type="date"] {
+      color-scheme: dark;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+    /* RESULTS */
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .result-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .result-box.highlight {
+      border-color: var(--accent);
+      background: rgba(0,229,255,0.05);
+    }
+
+    .result-box.green-box {
+      border-color: var(--green);
+      background: rgba(34,211,160,0.05);
+    }
+
+    .result-label { font-size: 10px; color: var(--muted); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; }
+    .result-value { font-size: 22px; font-weight: 700; margin-top: 4px; color: var(--accent); }
+    .result-value.green { color: var(--green); }
+    .result-value.yellow { color: var(--yellow); }
+    .result-value.small { font-size: 16px; }
+
+    .full-result {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .full-result-label { font-size: 12px; color: var(--muted); font-family: var(--font-mono); }
+    .full-result-value { font-size: 20px; font-weight: 700; }
+
+    .winner-banner {
+      margin-top: 14px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.02em;
+    }
+
+    .winner-banner.ev { background: rgba(0,229,255,0.12); border: 1px solid var(--accent); color: var(--accent); }
+    .winner-banner.ice { background: rgba(251,191,36,0.12); border: 1px solid var(--yellow); color: var(--yellow); }
+    .winner-banner.tie { background: rgba(107,125,179,0.12); border: 1px solid var(--muted); color: var(--muted); }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 14px 0;
+    }
+
+    /* SUNSHINE CALENDAR */
+    .date-picker-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 16px 14px;
+    }
+
+    .date-picker-row label { font-size: 12px; color: var(--muted); font-family: var(--font-mono); white-space: nowrap; }
+
+    .sun-calendar {
+      margin: 0 16px;
+    }
+
+    .cal-week-header {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+
+    .cal-day-label {
+      text-align: center;
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+
+    .cal-cell {
+      aspect-ratio: 1;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s;
+      position: relative;
+      overflow: hidden;
+      padding: 2px;
+    }
+
+    .cal-cell:active { transform: scale(0.93); }
+    .cal-cell.selected { border-color: var(--accent); background: rgba(0,229,255,0.08); }
+    .cal-cell.today { border-color: var(--accent2); }
+
+    .cal-cell .cal-date {
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .cal-cell .sun-bar {
+      width: 80%;
+      height: 3px;
+      border-radius: 2px;
+      margin-top: 3px;
+    }
+
+    .cal-cell .sun-icon {
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    .cal-cell .sun-pct {
+      font-size: 9px;
+      font-family: var(--font-mono);
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    /* SUN DETAIL PANEL */
+    .sun-detail {
+      margin: 12px 16px 0;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: none;
+    }
+
+    .sun-detail.visible { display: block; }
+
+    .sun-detail-date {
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 16px;
+    }
+
+    .sun-detail-date span { color: var(--accent); }
+
+    .sun-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .sun-row-icon { font-size: 24px; flex-shrink: 0; }
+    .sun-row-label { font-size: 13px; font-weight: 600; flex: 1; }
+
+    .sun-bar-outer {
+      flex: 2;
+      height: 8px;
+      background: var(--surface);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .sun-bar-inner {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.5s ease;
+    }
+
+    .sun-row-pct {
+      font-size: 14px;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      min-width: 38px;
+      text-align: right;
+    }
+
+    .sun-hours-note {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .loading-overlay {
+      text-align: center;
+      padding: 20px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 18px; height: 18px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* HERO */
+    .hero {
+      background: linear-gradient(135deg, #0f1628 0%, #1a1040 50%, #0f2040 100%);
+      margin: 0 16px 14px;
+      border-radius: 20px;
+      padding: 24px 20px;
+      border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -40px; right: -40px;
+      width: 160px; height: 160px;
+      background: radial-gradient(circle, rgba(0,229,255,0.12) 0%, transparent 70%);
+      border-radius: 50%;
+    }
+
+    .hero-bolt {
+      font-size: 48px;
+      margin-bottom: 8px;
+    }
+
+    .hero-title { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+    .hero-title span { color: var(--accent); }
+    .hero-sub { font-size: 12px; color: var(--muted); margin-top: 6px; font-family: var(--font-mono); line-height: 1.5; }
+
+    /* ABOUT */
+    .about-section {
+      margin: 0 16px 14px;
+      padding: 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+
+    .about-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .about-row:last-child { border-bottom: none; }
+    .about-row-label { font-size: 12px; color: var(--muted); font-family: var(--font-mono); }
+    .about-row-val { font-size: 13px; font-weight: 700; color: var(--accent); }
+
+    /* SCROLL */
+    .scroll-area { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+    .error-msg {
+      background: rgba(248,113,113,0.1);
+      border: 1px solid var(--red);
+      color: var(--red);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      margin: 8px 0;
+    }
+  </style>
+</head>
+<body>
+
+<!-- PAGE 1: HOME -->
+<div class="page active scroll-area" id="page-home">
+  <div class="page-header">
+    <div class="page-title">EV <span>Charge</span></div>
+    <div class="page-subtitle">Maine EV & Solar Dashboard</div>
+  </div>
+
+  <div class="hero">
+    <div class="hero-bolt">⚡</div>
+    <div class="hero-title">Tesla Model Y<br/><span>vs ICE</span> Calculator</div>
+    <div class="hero-sub">Compare driving costs, plan recharges,<br/>and track sunshine for solar.</div>
+  </div>
+
+  <div class="about-section">
+    <div class="card-title">App Info</div>
+    <div class="about-row">
+      <span class="about-row-label">EV Efficiency Default</span>
+      <span class="about-row-val">3.5 mi/kWh</span>
+    </div>
+    <div class="about-row">
+      <span class="about-row-label">CMP Rate Default</span>
+      <span class="about-row-val">$0.28/kWh</span>
+    </div>
+    <div class="about-row">
+      <span class="about-row-label">Weather Source</span>
+      <span class="about-row-val">Open-Meteo</span>
+    </div>
+    <div class="about-row">
+      <span class="about-row-label">Location</span>
+      <span class="about-row-val" id="home-location-val">23 Florence Ln, Pownal, ME</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Quick Nav</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;">
+      <button onclick="showPage('page-compare')" style="background:rgba(0,229,255,0.08);border:1px solid var(--accent);border-radius:12px;padding:14px 10px;color:var(--accent);font-family:var(--font-display);font-size:13px;font-weight:700;cursor:pointer;">⚡ EV vs ICE</button>
+      <button onclick="showPage('page-recharge')" style="background:rgba(124,58,237,0.08);border:1px solid var(--accent2);border-radius:12px;padding:14px 10px;color:var(--accent2);font-family:var(--font-display);font-size:13px;font-weight:700;cursor:pointer;">🔋 Recharge</button>
+      <button onclick="showPage('page-sun')" style="background:rgba(251,191,36,0.08);border:1px solid var(--yellow);border-radius:12px;padding:14px 10px;color:var(--yellow);font-family:var(--font-display);font-size:13px;font-weight:700;cursor:pointer;grid-column:1/-1;">☀️ Sunshine Predictor</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 2: EV VS ICE -->
+<div class="page scroll-area" id="page-compare">
+  <div class="page-header">
+    <div class="page-title">⚡ EV <span>vs</span> ICE</div>
+    <div class="page-subtitle">Cost per mile comparison</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Trip Parameters</div>
+
+    <div class="field-group">
+      <span class="field-label">Miles to drive</span>
+      <div class="field-row">
+        <input type="number" id="c-miles" value="100" min="1" oninput="calcCompare()" />
+        <div class="field-suffix">mi</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">⚡ Tesla Model Y (EV)</div>
+
+    <div class="field-group">
+      <span class="field-label">Electricity rate (grid + CMP delivery)</span>
+      <div class="field-row">
+        <div class="field-prefix">$</div>
+        <input type="number" id="c-kwh-rate" value="0.28" step="0.01" min="0.01" oninput="calcCompare()" />
+        <div class="field-suffix">/kWh</div>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <span class="field-label">EV efficiency</span>
+      <div class="field-row">
+        <input type="number" id="c-ev-eff" value="3.5" step="0.1" min="0.1" oninput="calcCompare()" />
+        <div class="field-suffix">mi/kWh</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">⛽ ICE Vehicle</div>
+
+    <div class="field-group">
+      <span class="field-label">Gas price</span>
+      <div class="field-row">
+        <div class="field-prefix">$</div>
+        <input type="number" id="c-gas-price" value="3.50" step="0.01" min="0.01" oninput="calcCompare()" />
+        <div class="field-suffix">/gal</div>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <span class="field-label">ICE fuel efficiency</span>
+      <div class="field-row">
+        <input type="number" id="c-ice-mpg" value="30" step="1" min="1" oninput="calcCompare()" />
+        <div class="field-suffix">MPG</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔧 Annual Maintenance Costs</div>
+
+    <div class="field-group">
+      <span class="field-label">EV annual maintenance (default: Tesla avg)</span>
+      <div class="field-row">
+        <div class="field-prefix">$</div>
+        <input type="number" id="c-ev-maint" value="400" step="10" min="0" oninput="calcCompare()" />
+        <div class="field-suffix">/yr</div>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <span class="field-label">ICE annual maintenance (AAA avg)</span>
+      <div class="field-row">
+        <div class="field-prefix">$</div>
+        <input type="number" id="c-ice-maint" value="1200" step="10" min="0" oninput="calcCompare()" />
+        <div class="field-suffix">/yr</div>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <span class="field-label">Annual miles driven (for maintenance ¢/mi)</span>
+      <div class="field-row">
+        <input type="number" id="c-annual-miles" value="12000" step="100" min="1" oninput="calcCompare()" />
+        <div class="field-suffix">mi/yr</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="compare-results">
+    <div class="card-title">Results</div>
+    <div class="result-grid">
+      <div class="result-box highlight">
+        <div class="result-label">EV Cost</div>
+        <div class="result-value" id="r-ev-cost">—</div>
+      </div>
+      <div class="result-box">
+        <div class="result-label">ICE Cost</div>
+        <div class="result-value yellow" id="r-ice-cost">—</div>
+      </div>
+      <div class="result-box">
+        <div class="result-label">EV ¢/mile</div>
+        <div class="result-value small" id="r-ev-cpm">—</div>
+      </div>
+      <div class="result-box">
+        <div class="result-label">ICE ¢/mile</div>
+        <div class="result-value small yellow" id="r-ice-cpm">—</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="card-title">🔧 With Maintenance (¢/mile)</div>
+    <div class="result-grid">
+      <div class="result-box highlight">
+        <div class="result-label">EV total ¢/mi</div>
+        <div class="result-value small" id="r-ev-total-cpm">—</div>
+      </div>
+      <div class="result-box">
+        <div class="result-label">ICE total ¢/mi</div>
+        <div class="result-value small yellow" id="r-ice-total-cpm">—</div>
+      </div>
+    </div>
+    <div class="full-result" style="margin-top:10px;">
+      <div>
+        <div class="full-result-label">EV maintenance savings</div>
+        <div class="full-result-label" style="font-size:10px;margin-top:2px;">per year vs ICE</div>
+      </div>
+      <div class="full-result-value green" id="r-maint-savings">—</div>
+    </div>
+
+    <div class="full-result">
+      <div>
+        <div class="full-result-label">You save with EV</div>
+        <div class="full-result-label" style="font-size:10px;margin-top:2px;">per trip</div>
+      </div>
+      <div class="full-result-value green" id="r-savings">—</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="card-title">⚖️ Break-Even Analysis</div>
+    <div class="full-result">
+      <div>
+        <div class="full-result-label">Gas price to match EV cost</div>
+        <div class="full-result-label" style="font-size:10px;margin-top:2px;">break-even $/gallon</div>
+      </div>
+      <div class="full-result-value" id="r-breakeven" style="color:var(--accent);">—</div>
+    </div>
+
+    <div class="winner-banner" id="r-winner">—</div>
+  </div>
+</div>
+
+<!-- PAGE 3: RECHARGE CALCULATOR -->
+<div class="page scroll-area" id="page-recharge">
+  <div class="page-header">
+    <div class="page-title">🔋 <span>Recharge</span></div>
+    <div class="page-subtitle">kWh & cost calculator</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Trip Details</div>
+
+    <div class="field-group">
+      <span class="field-label">Miles driven</span>
+      <div class="field-row">
+        <input type="number" id="r-miles" value="100" min="1" oninput="calcRecharge()" />
+        <div class="field-suffix">mi</div>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <span class="field-label">EV efficiency</span>
+      <div class="field-row">
+        <input type="number" id="r-eff" value="3.5" step="0.1" min="0.1" oninput="calcRecharge()" />
+        <div class="field-suffix">mi/kWh</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Electricity Rate</div>
+
+    <div class="field-group">
+      <span class="field-label">Rate (grid + CMP delivery)</span>
+      <div class="field-row">
+        <div class="field-prefix">$</div>
+        <input type="number" id="r-rate" value="0.28" step="0.01" min="0.01" oninput="calcRecharge()" />
+        <div class="field-suffix">/kWh</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Recharge Results</div>
+    <div class="result-grid">
+      <div class="result-box highlight" style="grid-column:1/-1;">
+        <div class="result-label">kWh Needed to Recharge</div>
+        <div class="result-value" id="rr-kwh">—</div>
+      </div>
+      <div class="result-box green-box" style="grid-column:1/-1;">
+        <div class="result-label">Total Recharge Cost</div>
+        <div class="result-value green" id="rr-cost">—</div>
+      </div>
+    </div>
+
+    <div class="full-result">
+      <div class="full-result-label">Cost per mile</div>
+      <div class="full-result-value" id="rr-cpm" style="color:var(--accent);">—</div>
+    </div>
+    <div class="full-result">
+      <div class="full-result-label">Hours to charge (Level 2, 7.2kW)</div>
+      <div class="full-result-value" id="rr-hrs" style="color:var(--muted);">—</div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 4: SUNSHINE -->
+<div class="page scroll-area" id="page-sun">
+  <div class="page-header">
+    <div class="page-title">☀️ <span>Sunshine</span></div>
+    <div class="page-subtitle" id="sun-location-label">2-week solar forecast · 23 Florence Ln, Pownal, ME</div>
+  </div>
+
+  <div class="card" style="margin-bottom:10px;">
+    <div class="card-title">📍 Location</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button id="loc-btn-default" onclick="setLocation('default')" style="flex:1;min-width:120px;background:rgba(0,229,255,0.12);border:1px solid var(--accent);border-radius:10px;padding:10px 8px;color:var(--accent);font-family:var(--font-display);font-size:12px;cursor:pointer;">📌 23 Florence Ln</button>
+      <button id="loc-btn-gps" onclick="setLocation('gps')" style="flex:1;min-width:120px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 8px;color:var(--muted);font-family:var(--font-display);font-size:12px;cursor:pointer;">🛰 My Location</button>
+    </div>
+    <div id="loc-status" style="font-size:11px;color:var(--muted);font-family:var(--font-mono);margin-top:8px;display:none;"></div>
+  </div>
+
+  <div class="date-picker-row">
+    <label>Start date:</label>
+    <div class="field-row" style="flex:1">
+      <input type="date" id="sun-start-date" oninput="loadSunshine()" />
+    </div>
+  </div>
+
+  <div id="sun-loading" class="loading-overlay" style="display:none;">
+    <span class="spinner"></span>Loading forecast…
+  </div>
+
+  <div id="sun-error" class="error-msg" style="display:none;margin:0 16px;"></div>
+
+  <div class="cal-week-header" style="margin:0 16px 6px;" id="cal-header">
+    <div class="cal-day-label">Sun</div>
+    <div class="cal-day-label">Mon</div>
+    <div class="cal-day-label">Tue</div>
+    <div class="cal-day-label">Wed</div>
+    <div class="cal-day-label">Thu</div>
+    <div class="cal-day-label">Fri</div>
+    <div class="cal-day-label">Sat</div>
+  </div>
+
+  <div class="cal-grid sun-calendar" id="sun-cal"></div>
+
+  <div class="sun-detail" id="sun-detail">
+    <div class="sun-detail-date" id="sun-detail-date">Select a day</div>
+
+    <div class="sun-row">
+      <div class="sun-row-icon">☀️</div>
+      <div class="sun-row-label">Full Sun</div>
+      <div class="sun-bar-outer">
+        <div class="sun-bar-inner" id="bar-full" style="background:#fbbf24;width:0%"></div>
+      </div>
+      <div class="sun-row-pct" id="pct-full" style="color:#fbbf24;">0%</div>
+    </div>
+
+    <div class="sun-row">
+      <div class="sun-row-icon">🌤</div>
+      <div class="sun-row-label">Mostly Sunny</div>
+      <div class="sun-bar-outer">
+        <div class="sun-bar-inner" id="bar-mostly" style="background:#f97316;width:0%"></div>
+      </div>
+      <div class="sun-row-pct" id="pct-mostly" style="color:#f97316;">0%</div>
+    </div>
+
+    <div class="sun-row">
+      <div class="sun-row-icon">⛅</div>
+      <div class="sun-row-label">Partial Sun</div>
+      <div class="sun-bar-outer">
+        <div class="sun-bar-inner" id="bar-partial" style="background:#94a3b8;width:0%"></div>
+      </div>
+      <div class="sun-row-pct" id="pct-partial" style="color:#94a3b8;">0%</div>
+    </div>
+
+    <div class="sun-hours-note" id="sun-hours-note"></div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="nav-bar">
+  <div class="nav-item active" id="nav-home" onclick="showPage('page-home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    Home
+  </div>
+  <div class="nav-item" id="nav-compare" onclick="showPage('page-compare')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    EV vs ICE
+  </div>
+  <div class="nav-item" id="nav-recharge" onclick="showPage('page-recharge')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg>
+    Recharge
+  </div>
+  <div class="nav-item" id="nav-sun" onclick="showPage('page-sun')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+    Sunshine
+  </div>
+</nav>
+
+<script>
+// ─── NAVIGATION ────────────────────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const navId = 'nav-' + id.replace('page-', '');
+  const navEl = document.getElementById(navId);
+  if (navEl) navEl.classList.add('active');
+}
+
+// ─── EV VS ICE CALCULATOR ──────────────────────────────────────────────────
+function calcCompare() {
+  const miles       = parseFloat(document.getElementById('c-miles').value) || 0;
+  const kwhRate     = parseFloat(document.getElementById('c-kwh-rate').value) || 0;
+  const evEff       = parseFloat(document.getElementById('c-ev-eff').value) || 3.5;
+  const gasPrice    = parseFloat(document.getElementById('c-gas-price').value) || 0;
+  const iceMpg      = parseFloat(document.getElementById('c-ice-mpg').value) || 30;
+  const evMaintYr   = parseFloat(document.getElementById('c-ev-maint').value) || 0;
+  const iceMaintYr  = parseFloat(document.getElementById('c-ice-maint').value) || 0;
+  const annualMiles = parseFloat(document.getElementById('c-annual-miles').value) || 12000;
+
+  if (!miles || !kwhRate || !evEff || !gasPrice || !iceMpg) return;
+
+  // Fuel/energy costs
+  const kwhNeeded = miles / evEff;
+  const evTotal   = kwhNeeded * kwhRate;
+  const iceTotal  = (miles / iceMpg) * gasPrice;
+  const evCpm     = (evTotal / miles) * 100;
+  const iceCpm    = (iceTotal / miles) * 100;
+  const savings   = iceTotal - evTotal;
+
+  // Maintenance costs per mile
+  const evMaintCpm  = (evMaintYr  / annualMiles) * 100;
+  const iceMaintCpm = (iceMaintYr / annualMiles) * 100;
+
+  // Total (fuel + maintenance) per mile
+  const evTotalCpm  = evCpm  + evMaintCpm;
+  const iceTotalCpm = iceCpm + iceMaintCpm;
+
+  // Annual maintenance savings
+  const maintSavings = iceMaintYr - evMaintYr;
+
+  // Break-even: what gas price would make ICE fuel cost === EV fuel cost?
+  const breakeven = (evTotal * iceMpg) / miles;
+
+  document.getElementById('r-ev-cost').textContent  = '$' + evTotal.toFixed(2);
+  document.getElementById('r-ice-cost').textContent = '$' + iceTotal.toFixed(2);
+  document.getElementById('r-ev-cpm').textContent   = evCpm.toFixed(1) + '¢';
+  document.getElementById('r-ice-cpm').textContent  = iceCpm.toFixed(1) + '¢';
+  document.getElementById('r-breakeven').textContent = '$' + breakeven.toFixed(2);
+
+  // Maintenance results
+  document.getElementById('r-ev-total-cpm').textContent  = evTotalCpm.toFixed(1) + '¢';
+  document.getElementById('r-ice-total-cpm').textContent = iceTotalCpm.toFixed(1) + '¢';
+  const maintEl = document.getElementById('r-maint-savings');
+  if (maintSavings >= 0) {
+    maintEl.textContent = '$' + maintSavings.toFixed(0);
+    maintEl.style.color = 'var(--green)';
+  } else {
+    maintEl.textContent = '-$' + Math.abs(maintSavings).toFixed(0);
+    maintEl.style.color = 'var(--yellow)';
+  }
+
+  const savEl = document.getElementById('r-savings');
+  const winEl = document.getElementById('r-winner');
+
+  if (savings > 0.01) {
+    savEl.textContent = '$' + savings.toFixed(2);
+    savEl.className = 'full-result-value green';
+    winEl.textContent = '⚡ EV fuel is cheaper by $' + savings.toFixed(2);
+    winEl.className = 'winner-banner ev';
+  } else if (savings < -0.01) {
+    savEl.textContent = '-$' + Math.abs(savings).toFixed(2);
+    savEl.className = 'full-result-value';
+    savEl.style.color = 'var(--yellow)';
+    winEl.textContent = '⛽ ICE fuel cheaper by $' + Math.abs(savings).toFixed(2);
+    winEl.className = 'winner-banner ice';
+  } else {
+    savEl.textContent = '$0.00';
+    savEl.className = 'full-result-value';
+    winEl.textContent = '⚖️ Fuel costs are equal';
+    winEl.className = 'winner-banner tie';
+  }
+}
+
+// ─── RECHARGE CALCULATOR ───────────────────────────────────────────────────
+function calcRecharge() {
+  const miles = parseFloat(document.getElementById('r-miles').value) || 0;
+  const eff   = parseFloat(document.getElementById('r-eff').value) || 3.5;
+  const rate  = parseFloat(document.getElementById('r-rate').value) || 0.28;
+
+  if (!miles || !eff || !rate) return;
+
+  const kwh  = miles / eff;
+  const cost = kwh * rate;
+  const cpm  = (cost / miles) * 100;
+  const hrs  = kwh / 7.2;  // Level 2 at 7.2kW
+
+  document.getElementById('rr-kwh').textContent  = kwh.toFixed(2) + ' kWh';
+  document.getElementById('rr-cost').textContent = '$' + cost.toFixed(2);
+  document.getElementById('rr-cpm').textContent  = cpm.toFixed(2) + '¢ / mi';
+  document.getElementById('rr-hrs').textContent  = hrs.toFixed(1) + ' hrs';
+}
+
+// ─── LOCATION ──────────────────────────────────────────────────────────────
+// Default: 23 Florence Lane, Pownal, ME
+let LAT  = 43.9012;
+let LON  = -70.1703;
+let currentLocationName = '23 Florence Ln, Pownal, ME';
+
+function setLocation(mode) {
+  const btnDefault = document.getElementById('loc-btn-default');
+  const btnGps     = document.getElementById('loc-btn-gps');
+  const status     = document.getElementById('loc-status');
+
+  if (mode === 'default') {
+    LAT = 43.9012; LON = -70.1703;
+    currentLocationName = '23 Florence Ln, Pownal, ME';
+    btnDefault.style.background = 'rgba(0,229,255,0.12)';
+    btnDefault.style.borderColor = 'var(--accent)';
+    btnDefault.style.color = 'var(--accent)';
+    btnGps.style.background = 'var(--surface)';
+    btnGps.style.borderColor = 'var(--border)';
+    btnGps.style.color = 'var(--muted)';
+    status.style.display = 'none';
+    document.getElementById('sun-location-label').textContent = '2-week solar forecast · ' + currentLocationName;
+    document.getElementById('home-location-val').textContent = currentLocationName;
+    loadSunshine();
+  } else {
+    if (!navigator.geolocation) {
+      status.style.display = 'block';
+      status.textContent = '⚠️ Geolocation not supported on this device.';
+      return;
+    }
+    btnGps.textContent = '🛰 Locating…';
+    status.style.display = 'block';
+    status.textContent = 'Requesting your location…';
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        LAT = pos.coords.latitude;
+        LON = pos.coords.longitude;
+        currentLocationName = `${LAT.toFixed(4)}°N, ${Math.abs(LON).toFixed(4)}°W`;
+        btnGps.textContent = '🛰 My Location';
+        btnGps.style.background = 'rgba(124,58,237,0.12)';
+        btnGps.style.borderColor = 'var(--accent2)';
+        btnGps.style.color = 'var(--accent2)';
+        btnDefault.style.background = 'var(--surface)';
+        btnDefault.style.borderColor = 'var(--border)';
+        btnDefault.style.color = 'var(--muted)';
+        status.textContent = `✓ Using GPS: ${currentLocationName}`;
+        document.getElementById('sun-location-label').textContent = '2-week solar forecast · GPS location';
+        document.getElementById('home-location-val').textContent = 'GPS: ' + currentLocationName;
+        loadSunshine();
+      },
+      (err) => {
+        btnGps.textContent = '🛰 My Location';
+        status.textContent = '⚠️ Could not get location: ' + err.message;
+      },
+      { timeout: 10000 }
+    );
+  }
+}
+
+// ─── SUNSHINE PREDICTOR ────────────────────────────────────────────────────
+let sunData = {};
+let selectedSunDay = null;
+
+// WMO code → sun category
+// cloudcover from Open-Meteo hourly
+function getSunCategory(cloudPct) {
+  if (cloudPct <= 25)  return 'full';
+  if (cloudPct <= 55)  return 'mostly';
+  if (cloudPct <= 75)  return 'partial';
+  return 'cloudy';
+}
+
+function getSolarHours(month) {
+  // Nov-Feb: 8am-4pm; Mar-Oct: 6am-6pm
+  if (month >= 11 || month <= 2) return { start: 8, end: 16 };
+  return { start: 6, end: 18 };
+}
+
+async function loadSunshine() {
+  const picker = document.getElementById('sun-start-date');
+  const startStr = picker.value;
+  if (!startStr) return;
+
+  const startDate = new Date(startStr + 'T00:00:00');
+  const endDate   = new Date(startDate);
+  endDate.setDate(endDate.getDate() + 13);
+
+  const startISO = startDate.toISOString().slice(0,10);
+  const endISO   = endDate.toISOString().slice(0,10);
+
+  document.getElementById('sun-loading').style.display = 'block';
+  document.getElementById('sun-error').style.display = 'none';
+  document.getElementById('sun-cal').innerHTML = '';
+  document.getElementById('sun-detail').classList.remove('visible');
+
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&hourly=cloudcover,precipitation_probability&daily=precipitation_sum&timezone=America%2FNew_York&start_date=${startISO}&end_date=${endISO}`;
+    const res  = await fetch(url);
+    if (!res.ok) throw new Error('Weather API error');
+    const json = await res.json();
+
+    // Parse hourly into per-day summaries
+    sunData = {};
+    const times = json.hourly.time;
+    const clouds = json.hourly.cloudcover;
+
+    for (let i = 0; i < times.length; i++) {
+      const dt     = new Date(times[i]);
+      const dayStr = dt.toISOString().slice(0,10);
+      const hour   = dt.getHours();
+      const month  = dt.getMonth() + 1; // 1-12
+      const { start, end } = getSolarHours(month);
+
+      if (hour < start || hour >= end) continue;
+
+      if (!sunData[dayStr]) sunData[dayStr] = { full:0, mostly:0, partial:0, cloudy:0, total:0 };
+      const cat = getSunCategory(clouds[i]);
+      sunData[dayStr][cat]++;
+      sunData[dayStr].total++;
+    }
+
+    // Convert to percentages
+    for (const day in sunData) {
+      const d = sunData[day];
+      if (d.total > 0) {
+        d.pctFull    = Math.round(d.full    / d.total * 100);
+        d.pctMostly  = Math.round(d.mostly  / d.total * 100);
+        d.pctPartial = Math.round(d.partial / d.total * 100);
+        // Dominant for color coding
+        d.dominant = d.pctFull >= 50 ? 'full'
+                   : d.pctMostly >= 30 ? 'mostly'
+                   : d.pctPartial >= 25 ? 'partial'
+                   : 'cloudy';
+      }
+    }
+
+    renderCalendar(startDate);
+  } catch(e) {
+    document.getElementById('sun-error').style.display = 'block';
+    document.getElementById('sun-error').textContent = '⚠️ Could not load forecast: ' + e.message;
+  } finally {
+    document.getElementById('sun-loading').style.display = 'none';
+  }
+}
+
+function renderCalendar(startDate) {
+  const grid = document.getElementById('sun-cal');
+  grid.innerHTML = '';
+  const today = new Date().toISOString().slice(0,10);
+
+  // Pad to Sunday
+  const startDay = startDate.getDay(); // 0=Sun
+  for (let i = 0; i < startDay; i++) {
+    const blank = document.createElement('div');
+    blank.className = 'cal-cell';
+    blank.style.visibility = 'hidden';
+    grid.appendChild(blank);
+  }
+
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(startDate);
+    d.setDate(d.getDate() + i);
+    const dayStr = d.toISOString().slice(0,10);
+    const data   = sunData[dayStr] || {};
+
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell';
+    if (dayStr === today) cell.classList.add('today');
+
+    // Icon + color based on dominant
+    let icon = '☁️', barColor = '#475569';
+    const pctTop = data.pctFull || 0;
+    if (data.dominant === 'full')    { icon = '☀️'; barColor = '#fbbf24'; }
+    else if (data.dominant === 'mostly')  { icon = '🌤'; barColor = '#f97316'; }
+    else if (data.dominant === 'partial') { icon = '⛅'; barColor = '#94a3b8'; }
+
+    cell.innerHTML = `
+      <span class="cal-date">${d.getDate()}</span>
+      <span class="sun-icon">${icon}</span>
+      <div class="sun-bar" style="background:${barColor};opacity:0.7;"></div>
+      <span class="sun-pct">${pctTop > 0 ? pctTop+'%' : '—'}</span>
+    `;
+
+    cell.addEventListener('click', () => selectSunDay(dayStr, d));
+    grid.appendChild(cell);
+  }
+}
+
+function selectSunDay(dayStr, date) {
+  document.querySelectorAll('.cal-cell').forEach(c => c.classList.remove('selected'));
+  const cells = document.querySelectorAll('.cal-cell');
+  const startDate = new Date(document.getElementById('sun-start-date').value + 'T00:00:00');
+  const idx = Math.round((date - startDate) / 86400000);
+  const startDay = startDate.getDay();
+  if (cells[startDay + idx]) cells[startDay + idx].classList.add('selected');
+
+  const data = sunData[dayStr] || {};
+  const detail = document.getElementById('sun-detail');
+  detail.classList.add('visible');
+
+  const dayName = date.toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' });
+  document.getElementById('sun-detail-date').innerHTML = `<span>${dayName}</span>`;
+
+  const pctFull    = data.pctFull    || 0;
+  const pctMostly  = data.pctMostly  || 0;
+  const pctPartial = data.pctPartial || 0;
+
+  document.getElementById('bar-full').style.width    = pctFull + '%';
+  document.getElementById('bar-mostly').style.width  = pctMostly + '%';
+  document.getElementById('bar-partial').style.width = pctPartial + '%';
+  document.getElementById('pct-full').textContent    = pctFull + '%';
+  document.getElementById('pct-mostly').textContent  = pctMostly + '%';
+  document.getElementById('pct-partial').textContent = pctPartial + '%';
+
+  const month = date.getMonth() + 1;
+  const { start, end } = getSolarHours(month);
+  document.getElementById('sun-hours-note').textContent =
+    `Solar window: ${start}:00 – ${end}:00 (${month >= 11 || month <= 2 ? 'winter' : 'summer'} hours)`;
+
+  detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────
+(function init() {
+  // Set today's date on sun picker
+  const today = new Date().toISOString().slice(0,10);
+  document.getElementById('sun-start-date').value = today;
+
+  // Run calculators
+  calcCompare();
+  calcRecharge();
+
+  // Auto-load sunshine
+  loadSunshine();
+})();
+</script>
+</body>
+</html>
